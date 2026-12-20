@@ -1,4 +1,4 @@
-# Card Gloss Studio — 0.2.0
+# Card Gloss Studio — 0.2.2
 
 Интерактивная примерочная коллекционных карт. HTML, CSS и JavaScript без сборки и внешних зависимостей.
 

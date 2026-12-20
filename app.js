@@ -6,6 +6,31 @@ const catalog={
 };
 const state={mode:'normal',cat:'gloss',effect:'holo',side:'front',orient:'portrait',x:-6,y:-12,tx:-6,ty:-12,auto:false,compare:false,edge:'none',stage:'#101523',images:{},names:{},flip:false,motion:false,dirty:true,baseX:-6,baseY:-12,hoverX:0,hoverY:0};
 const front=$('#front'),back=$('#back'),stage=$('#stage'),card=$('#card');
+/* Build the four rounded corners from short, depth-spanning tangent facets. */
+function buildCardCorners(){
+ const radius=parseFloat(getComputedStyle(card).getPropertyValue('--card-radius'))||10;
+ const pieces=10,step=Math.PI/2/pieces;
+ const corners=[[false,false,Math.PI],[true,false,Math.PI*1.5],[true,true,0],[false,true,Math.PI/2]];
+ const fragment=document.createDocumentFragment();
+ for(const [right,bottom,start] of corners){
+  for(let i=0;i<pieces;i++){
+   const a=start+i*step,b=a+step;
+   const x1=radius*Math.cos(a),y1=radius*Math.sin(a),x2=radius*Math.cos(b),y2=radius*Math.sin(b);
+   const x=(x1+x2)/2,y=(y1+y2)/2;
+   const facet=document.createElement('span');
+   facet.className='card-corner-facet';
+   facet.setAttribute('aria-hidden','true');
+   facet.style.left=right?'calc(100% - '+(radius-x)+'px)':(radius+x)+'px';
+   facet.style.top=bottom?'calc(100% - '+(radius-y)+'px)':(radius+y)+'px';
+   facet.style.width=(Math.hypot(x2-x1,y2-y1)+0.05)+'px';
+   facet.style.setProperty('--facet-angle',Math.atan2(y2-y1,x2-x1)+'rad');
+   fragment.append(facet);
+  }
+ }
+ card.append(fragment);
+}
+buildCardCorners();
+
 let demo=new Image();demo.onload=()=>state.dirty=true;demo.src='demo.webp';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function rnd(seed){return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
