@@ -1,10 +1,10 @@
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const catalog={
- gloss:[['holo','Голографик'],['glitch','Глич'],['shards','Битое стекло'],['stars','Крупные звёзды'],['tinyStars','Мелкие звёзды'],['squares','Мелкие квадраты'],['firework','Фейерверк'],['sequins','Пайетки'],['snow','Снежинки'],['gloss','Обычный глянец'],['cat','Кошачий глаз']],
+ gloss:[['microHearts','Мелкие сердца'],['butterflyHearts','Бабочки и сердца'],['prismClouds','Призматические переливы'],['holoRain','Голографический дождь'],['burstFlowers','Фейерверки'],['waveMosaic','Волновая мозаика'],['winterSnow','Снежинки'],['magicGlints','Волшебные блики'],['starDust','Россыпь звёзд']],
  matte:[['cells','Ячейки'],['frost','Мороз'],['metal','Металл']]
 };
-const state={mode:'normal',cat:'gloss',effect:'holo',side:'front',orient:'portrait',x:-6,y:-12,tx:-6,ty:-12,auto:false,compare:false,edge:'none',stage:'#101523',images:{},names:{},flip:false,motion:false,dirty:true,baseX:-6,baseY:-12,hoverX:0,hoverY:0};
+const state={mode:'normal',cat:'gloss',effect:'microHearts',side:'front',orient:'portrait',x:-6,y:-12,tx:-6,ty:-12,auto:false,compare:false,edge:'none',stage:'#101523',images:{},names:{},flip:false,motion:false,dirty:true,baseX:-6,baseY:-12,hoverX:0,hoverY:0};
 const front=$('#front'),back=$('#back'),stage=$('#stage'),card=$('#card');
 /* Build the four rounded corners from short, depth-spanning tangent facets. */
 function buildCardCorners(){
@@ -65,7 +65,30 @@ function mask(kind,w,h){const key=kind+w+'x'+h;if(masks.has(key))return masks.ge
  const grid=(step,ww)=>{for(let x=0;x<w;x+=step*s)line(x,0,x,h,ww*s,.8);for(let y=0;y<h;y+=step*s)line(0,y,w,y,ww*s,.8)};
  const poly=(cx,cy,rad,n)=>{g.beginPath();for(let j=0;j<n;j++){let a=j*Math.PI*2/n+r()*.4,rr=rad*(.5+r()*.6);g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr)}g.closePath()};
  g.fillStyle='white';g.strokeStyle='white';
+ const heart=(x,y,z,a=1)=>{g.save();g.translate(x,y);g.scale(z,z);g.beginPath();g.moveTo(0,3);g.bezierCurveTo(-9,-5,-11,-13,-5,-16);g.bezierCurveTo(-1,-18,0,-13,0,-11);g.bezierCurveTo(0,-13,1,-18,5,-16);g.bezierCurveTo(11,-13,9,-5,0,3);g.closePath();g.strokeStyle='rgba(255,255,255,'+a+')';g.lineWidth=1.35/z;g.stroke();g.restore()};
+ const sparkle=(x,y,z,a=1)=>{g.save();g.translate(x,y);g.scale(z,z);g.beginPath();g.moveTo(0,-12);g.bezierCurveTo(1,-3,3,-1,12,0);g.bezierCurveTo(3,1,1,3,0,12);g.bezierCurveTo(-1,3,-3,1,-12,0);g.bezierCurveTo(-3,-1,-1,-3,0,-12);g.closePath();g.fillStyle='rgba(255,255,255,'+a+')';g.fill();g.restore()};
+ const snowflake=(x,y,z,a=1)=>{for(let j=0;j<6;j++){let q=j*Math.PI/3,dx=Math.cos(q),dy=Math.sin(q);line(x,y,x+dx*z,y+dy*z,1.15*s,a);for(let p of [-1,1])line(x+dx*z*.58,y+dy*z*.58,x+Math.cos(q+p*.55)*z*.66,y+Math.sin(q+p*.55)*z*.66,.9*s,a)}};
  switch(kind){
+ case'microHearts':{
+  let gap=30*s;for(let row=-1,y=0;y<h+gap;y+=gap,row++)for(let x=(row%2)*gap*.5;x<w+gap;x+=gap){let jx=(r()-.5)*8*s,jy=(r()-.5)*8*s;heart(x+jx,y+jy,(.34+r()*.12)*s,.42+r()*.42)}
+  break}
+ case'butterflyHearts':{
+  for(let i=0;i<54;i++){let x=r()*w,y=r()*h,z=(.65+r()*1.25)*s;g.save();g.translate(x,y);g.rotate((r()-.5)*.8);g.scale(z,z);g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-8,-15,-24,-14,-18,-2);g.bezierCurveTo(-15,5,-7,7,0,2);g.bezierCurveTo(7,7,15,5,18,-2);g.bezierCurveTo(24,-14,8,-15,0,0);g.strokeStyle='rgba(255,255,255,'+(.55+r()*.4)+')';g.lineWidth=1.25/z;g.stroke();g.beginPath();g.moveTo(0,-1);g.lineTo(0,8);g.stroke();g.restore()}
+  for(let i=0;i<150;i++)heart(r()*w,r()*h,(.16+r()*.22)*s,.25+r()*.5);dots(850,1.2,.46);break}
+ case'prismClouds':{
+  g.filter='blur('+(7*s)+'px)';for(let i=0;i<22;i++){let x=r()*w,y=r()*h,rx=(28+r()*110)*s,ry=(13+r()*48)*s;g.save();g.translate(x,y);g.rotate((r()-.5)*1.5);g.beginPath();g.ellipse(0,0,rx,ry,0,0,6.283);g.fillStyle='rgba(255,255,255,'+(.22+r()*.5)+')';g.fill();g.restore()}g.filter='none';for(let i=0;i<55;i++){let x=r()*w,y=r()*h,z=(6+r()*18)*s;sparkle(x,y,z/12,.15+r()*.38)}break}
+ case'holoRain':{
+  for(let x=0;x<w;x+=5.2*s)for(let y=(r()*18-18)*s;y<h;y+=(13+r()*16)*s){let len=(4+r()*14)*s;line(x+(r()-.5)*3*s,y,x+(r()-.5)*3*s,y+len,.55+r()*1.1*s,.18+r()*.64)}break}
+ case'burstFlowers':{
+  for(let i=0;i<30;i++){let x=r()*w,y=r()*h,rr=(19+r()*57)*s,n=28+Math.floor(r()*18);for(let j=0;j<n;j++){let a=j*6.283/n+(r()-.5)*.08,inner=rr*(.08+r()*.16),outer=rr*(.55+r()*.45);line(x+Math.cos(a)*inner,y+Math.sin(a)*inner,x+Math.cos(a)*outer,y+Math.sin(a)*outer,.65+r()*.9*s,.28+r()*.62)}sparkle(x,y,(3+r()*8)*s/12,.6)}break}
+ case'waveMosaic':{
+  for(let c=0;c<5;c++){let cx=(.08+c*.24)*w,cy=(.22+(c%2)*.34)*h;for(let rr=18*s;rr<520*s;rr+=13*s){g.beginPath();g.arc(cx,cy,rr,-1.25,1.25);g.setLineDash([(5+r()*11)*s,(3+r()*7)*s]);g.lineDashOffset=r()*18*s;g.strokeStyle='rgba(255,255,255,'+(.2+r()*.55)+')';g.lineWidth=(.65+r()*.8)*s;g.stroke()}}g.setLineDash([]);break}
+ case'winterSnow':{
+  for(let i=0;i<80;i++){let z=(5+r()*20)*s;snowflake(r()*w,r()*h,z,.32+r()*.64)}for(let i=0;i<95;i++)heart(r()*w,r()*h,(.12+r()*.14)*s,.18+r()*.3);break}
+ case'magicGlints':{
+  for(let i=0;i<145;i++){let z=(.18+r()*.72)*s;sparkle(r()*w,r()*h,z,.24+r()*.7)}dots(1600,1.2,.42);break}
+ case'starDust':{
+  for(let i=0;i<185;i++){let x=r()*w,y=r()*h,z=(.22+r()*.75)*s;if(r()<.7)sparkle(x,y,z,.32+r()*.67);else{star(g,x,y,(2+r()*8)*s);g.fillStyle='rgba(255,255,255,'+(.3+r()*.7)+')';g.fill()}}dots(1400,1.15,.42);break}
  case'holo':for(let x=0;x<w;x+=2.6*s)line(x,0,x,h,(.4+r()*2)*s,.15+r()*.65);dots(3000,1.8,.4);break;
  case'glitch':case'shards':case'glass':{let step=kind==='glass'?75:kind==='glitch'?36:49;for(let y=0;y<h;y+=step*s)for(let x=0;x<w;x+=step*s){let xx=x+r()*step*s,yy=y+r()*step*s;poly(xx,yy,(kind==='glass'?44:14+r()*18)*s,3+Math.floor(r()*3));g.fillStyle='rgba(255,255,255,'+(.15+r()*.83)+')';g.fill();if(kind==='glass'){g.strokeStyle='#fff7';g.stroke()}}break}
  case'stars':case'tinyStars':case'snow':{let step=kind==='stars'?92:kind==='snow'?61:37;for(let y=0;y<h;y+=step*s)for(let x=0;x<w;x+=step*s){let xx=x+r()*step*s,yy=y+r()*step*s,rr=(step*.16+r()*step*.2)*s;g.globalAlpha=.35+r()*.65;if(kind==='snow'){for(let j=0;j<6;j++){let a=j*Math.PI/3,dx=Math.cos(a),dy=Math.sin(a);line(xx,yy,xx+dx*rr,yy+dy*rr,1.8*s,1);for(let p of [-1,1])line(xx+dx*rr*.62,yy+dy*rr*.62,xx+Math.cos(a+p*.55)*rr*.63,yy+Math.sin(a+p*.55)*rr*.63,1.4*s,1)}}else{star(g,xx,yy,rr);g.fillStyle='white';g.fill()}}g.globalAlpha=1;break}
@@ -180,7 +203,7 @@ stage.addEventListener('keydown',e=>{const d={ArrowLeft:[0,-15],ArrowRight:[0,15
 $('#motion').onclick=async()=>{if(!window.DeviceOrientationEvent){alert('На этом устройстве датчик наклона недоступен. Используйте мышь или палец.');return}if(!state.motion&&typeof DeviceOrientationEvent.requestPermission==='function'){try{if(await DeviceOrientationEvent.requestPermission()!=='granted')return}catch{return}}state.motion=!state.motion;$('#motion').classList.toggle('active',state.motion)};
 window.addEventListener('deviceorientation',e=>{if(!state.motion||state.auto||dragging||e.beta===null)return;state.tx=state.baseX+clamp((e.beta-45)*.7,-28,28);state.ty=state.baseY+clamp(e.gamma*.8,-35,35)});
 $('#export').onclick=()=>{draw();let a=document.createElement('a');a.download='card-gloss-'+(state.side==='back'?'back':'front')+'.png';a.href=(state.side==='back'?back:front).toDataURL('image/png');a.click()};
-$('#reset').onclick=()=>{if(Object.keys(state.images).length&&!confirm('Удалить все загруженные макеты и сбросить настройки?'))return;for(let img of Object.values(state.images))URL.revokeObjectURL(img.src);state.images={};state.names={};state.cat='gloss';state.effect='holo';state.auto=false;state.edge='none';state.compare=false;$('#strength').value=75;$('#light').value=70;$('#transition').value=70;for(let k of ['strength','light','transition'])$('#'+k).oninput();$('#both').checked=true;$('#flipHolo').checked=false;$$('[data-orient]')[0].click();$$('[data-bg]')[0].click();mode('normal');for(let [k,v] of Object.entries({material:'paper',magnet:'none',decor:'none',thickness:8,transparency:45,depth:45,layerOpacity:100})){$('#'+k).value=v}$('#layers').checked=false;updateConstruction();buildPatterns();updateButtons()};
+$('#reset').onclick=()=>{if(Object.keys(state.images).length&&!confirm('Удалить все загруженные макеты и сбросить настройки?'))return;for(let img of Object.values(state.images))URL.revokeObjectURL(img.src);state.images={};state.names={};state.cat='gloss';state.effect='microHearts';state.auto=false;state.edge='none';state.compare=false;$('#strength').value=75;$('#light').value=70;$('#transition').value=70;for(let k of ['strength','light','transition'])$('#'+k).oninput();$('#both').checked=true;$('#flipHolo').checked=false;$$('[data-orient]')[0].click();$$('[data-bg]')[0].click();mode('normal');for(let [k,v] of Object.entries({material:'paper',magnet:'none',decor:'none',thickness:8,transparency:45,depth:45,layerOpacity:100})){$('#'+k).value=v}$('#layers').checked=false;updateConstruction();buildPatterns();updateButtons()};
 let lastDraw=0;function loop(t){if(state.auto){let elapsed=t-autoStart;state.tx=state.baseX+Math.sin(elapsed/1100)*28;state.ty=state.baseY+elapsed*.055}let delta=Math.abs(state.x-state.tx)+Math.abs(state.y-state.ty);if(delta>.025){let smooth=dragging?.42:.20;state.x+=(state.tx-state.x)*smooth;state.y+=(state.ty-state.y)*smooth;state.dirty=true}if(state.dirty&&t-lastDraw>25){draw();lastDraw=t}requestAnimationFrame(loop)}
 // Укажите HTTPS-адрес вашего Telegram Worker после его настройки. Токен бота здесь не нужен.
 const ORDER_API_URL = '';
