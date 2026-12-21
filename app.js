@@ -4,7 +4,8 @@ const catalog={
  gloss:[['microHearts','Сердечки'],['butterflyHearts','Бабочки'],['prismClouds','Призматические переливы'],['holoRain','Голографический дождь'],['burstFlowers','Фейерверки'],['winterSnow','Снежинки'],['magicGlints','Волшебные блики']],
  matte:[['cells','Ячейки'],['frost','Мороз'],['metal','Металл']]
 };
-const state={mode:'normal',cat:'gloss',effect:'microHearts',side:'front',orient:'portrait',x:-6,y:-12,tx:-6,ty:-12,auto:false,compare:false,edge:'none',stage:'#101523',images:{},names:{},flip:false,motion:false,dirty:true,baseX:-6,baseY:-12,hoverX:0,hoverY:0};
+const FINISH_STRENGTH=1, STANDARD_LIGHT=.7;
+const state={mode:'normal',cat:'gloss',effect:'microHearts',doubleFinish:false,secondEffect:'cells',side:'front',orient:'portrait',x:-6,y:-12,tx:-6,ty:-12,auto:false,compare:false,edge:'none',stage:'#101523',images:{},names:{},flip:false,motion:false,dirty:true,baseX:-6,baseY:-12,hoverX:0,hoverY:0};
 const front=$('#front'),back=$('#back'),stage=$('#stage'),card=$('#card');
 /* Build the four rounded corners from short, depth-spanning tangent facets. */
 function buildCardCorners(){
@@ -111,10 +112,11 @@ function cover(g,img,w,h){let k=Math.max(w/img.width,h/img.height),iw=img.width*
 function fallback(g,w,h,variant=0){let grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,variant?'#703b52':'#0d213c');grad.addColorStop(.55,variant?'#2e2345':'#214d61');grad.addColorStop(1,'#0c1527');g.fillStyle=grad;g.fillRect(0,0,w,h);const r=rnd(variant?30:12);for(let i=0;i<190;i++){g.fillStyle='rgba(240,230,177,'+r()*.8+')';g.beginPath();g.arc(r()*w,r()*h,r()*2.2,0,Math.PI*2);g.fill()}let unit=Math.min(w,h);g.translate(w/2,h/2);for(let j=0;j<5;j++){g.strokeStyle='rgba(235,209,148,'+(.7-j*.1)+')';g.lineWidth=1.8;g.beginPath();g.arc(0,0,unit*(.16+j*.05),0,Math.PI*2);g.stroke()}g.strokeStyle='#ebd49b';g.lineWidth=2;for(let i=0;i<8;i++){g.rotate(Math.PI/4);g.beginPath();g.ellipse(0,unit*.1,unit*.055,unit*.22,0,0,Math.PI*2);g.stroke()}g.font='600 '+unit*.066+'px Georgia';g.textAlign='center';g.fillStyle='#fff0c8';g.fillText(variant?'LUNAR':'AURORA',0,unit*.51);g.font=unit*.023+'px sans-serif';g.fillText('CARD GLOSS STUDIO',0,unit*.58);g.translate(-w/2,-h/2);g.strokeStyle='#ead197';g.strokeRect(16,16,w-32,h-32);g.strokeRect(23,23,w-46,h-46)}
 const overlay=mk(600,840);
 let effectTime=0;
-function finish(g,w,h,kind,strength,x,y,light){if(kind==='none'||strength<=0)return;let isMat=catalog.matte.some(v=>v[0]===kind),phase=effectTime*.018;let sx=.5-y/90+(isMat?0:Math.sin(effectTime/1250)*.035),sy=.5+x/75+(isMat?0:Math.cos(effectTime/1550)*.028),angle=(x-y)*2+(isMat?0:phase),alpha=strength*light;
+function finish(g,w,h,kind,strength,x,y,light,surface=true,hueOffset=0){if(kind==='none'||strength<=0)return;let isMat=catalog.matte.some(v=>v[0]===kind),phase=effectTime*.018;let sx=.5-y/90+(isMat?0:Math.sin(effectTime/1250)*.035),sy=.5+x/75+(isMat?0:Math.cos(effectTime/1550)*.028),angle=(x-y)*2+(isMat?0:phase+hueOffset),alpha=strength*light;
  g.save();g.globalCompositeOperation='screen';
  if(isMat){
-  /* Matte film scatters light instead of producing a moving mirror-like glare. */
+  /* Apply the diffuse surface once, even with two matte patterns. */
+  if(surface){
   overlay.width=w;overlay.height=h;
   let o=overlay.getContext('2d');
   o.clearRect(0,0,w,h);
@@ -127,19 +129,21 @@ function finish(g,w,h,kind,strength,x,y,light){if(kind==='none'||strength<=0)ret
   g.globalAlpha=1;
   g.fillStyle='rgba(214,221,226,'+(.035+strength*.055)+')';
   g.fillRect(0,0,w,h);
+  }
   /* Keep the matte texture clearly visible, but static and diffusely lit. */
   g.globalCompositeOperation='screen';
   g.globalAlpha=strength*(.58+light*.32);
   g.drawImage(mask(kind,w,h),0,0);
   g.globalAlpha=1;
   g.globalCompositeOperation='source-over';
-  g.fillStyle='rgba(28,34,40,'+(strength*.035)+')';
-  g.fillRect(0,0,w,h);
+  if(surface){g.fillStyle='rgba(28,34,40,'+(strength*.035)+')';g.fillRect(0,0,w,h);}
  }else{
  let rainbow=kind!=='gloss'&&kind!=='cat',referenceGloss=catalog.gloss.some(v=>v[0]===kind);let cx=w*sx,cy=h*sy;let grad=g.createLinearGradient(cx-w*.64,cy-h*.3,cx+w*.64,cy+h*.3);
  if(rainbow){for(let i=0;i<=7;i++){let hue=(i*52+angle+360)%360;grad.addColorStop(i/7,'hsla('+hue+',100%,'+(referenceGloss?'68%':'58%')+','+(i%3===0?.92:1)+')')}overlay.width=w;overlay.height=h;let o=overlay.getContext('2d');o.clearRect(0,0,w,h);o.globalCompositeOperation='source-over';o.fillStyle=grad;o.fillRect(0,0,w,h);o.globalCompositeOperation='destination-in';o.filter=referenceGloss?'blur(.65px) contrast(185%)':'none';o.drawImage(mask(kind,w,h),0,0);o.filter='none';o.globalCompositeOperation='source-over';g.globalAlpha=referenceGloss?Math.min(1,.38+alpha*1.25):alpha*.91;g.drawImage(overlay,0,0);g.globalAlpha=1;if(referenceGloss){g.globalCompositeOperation='screen';g.globalAlpha=Math.min(.42,.12+strength*.22);g.drawImage(mask(kind,w,h),0,0);g.globalAlpha=1}if(kind==='holo'){g.globalAlpha=alpha*.25;g.fillStyle=grad;g.fillRect(0,0,w,h);g.globalAlpha=1}}
+ if(surface){
  let shine=g.createLinearGradient(cx-w*.55,cy-h*.55,cx+w*.55,cy+h*.55);shine.addColorStop(0,'#ffffff00');shine.addColorStop(.39,'#ffffff00');shine.addColorStop(.49,'rgba(255,255,255,'+(alpha*(kind==='cat'?.82:.5))+')');shine.addColorStop(.52,'rgba(255,255,255,'+(alpha*.2)+')');shine.addColorStop(.66,'#ffffff00');shine.addColorStop(1,'#ffffff00');g.fillStyle=shine;g.fillRect(0,0,w,h);
  let spot=g.createRadialGradient(cx,cy,0,cx,cy,w*.57);spot.addColorStop(0,'rgba(255,255,255,'+(alpha*.33)+')');spot.addColorStop(.5,'rgba(255,255,255,'+(alpha*.08)+')');spot.addColorStop(1,'#ffffff00');g.fillStyle=spot;g.fillRect(0,0,w,h)
+ }
  }g.restore();
 }
 const wrapDeg=n=>((n+180)%360+360)%360-180;
@@ -150,6 +154,35 @@ function setView(k){
  state.baseX=near(state.x,state.mode==='flip'?(k==='frame2'?22:-22):-6);state.baseY=near(state.y,k==='back'?168:-12);
  state.hoverX=state.hoverY=0;state.tx=state.baseX;state.ty=state.baseY;state.dirty=true;updateButtons()
 }
+const allFinishes=Object.values(catalog).flat();
+const finishName=id=>allFinishes.find(v=>v[0]===id)?.[1]||'Без покрытия';
+const isMatte=id=>catalog.matte.some(v=>v[0]===id);
+function chosenFinishes(){if(state.compare)return [];if(state.mode==='flip')return $('#flipHolo').checked?['holo']:[];return state.doubleFinish&&state.secondEffect!==state.effect?[state.effect,state.secondEffect]:[state.effect]}
+function coverageName(){return state.compare?'Без покрытия':state.mode==='flip'?'Лентикулярная карта':chosenFinishes().map(finishName).join(' + ')}
+function syncSecondFinish(){
+ const el=$('#secondFinish');
+ el.replaceChildren();
+ for(const [cat,items] of Object.entries(catalog)){
+  const group=document.createElement('optgroup');group.label=cat==='gloss'?'Глянцевые':'Матовые';
+  for(const [id,name] of items){if(id===state.effect)continue;const option=document.createElement('option');option.value=id;option.textContent=name;group.append(option)}
+  el.append(group);
+ }
+ if(!allFinishes.some(v=>v[0]===state.secondEffect)||state.secondEffect===state.effect)state.secondEffect=allFinishes.find(v=>v[0]!==state.effect)[0];
+ el.value=state.secondEffect;
+ $('#doubleFinish').checked=state.doubleFinish;
+ $('#secondFinishOptions').hidden=!state.doubleFinish;
+}
+function renderFinishes(g,w,h,rx,ry){
+ const kinds=chosenFinishes().sort((a,b)=>Number(isMatte(b))-Number(isMatte(a)));
+ // Shared diffuse layer and shared reflection; both patterns remain visible.
+ let matteDrawn=false;
+ for(let i=0;i<kinds.length;i++){
+  const id=kinds[i],matte=isMatte(id);
+  const surface=matte?!matteDrawn:!kinds.slice(i+1).some(k=>!isMatte(k));
+  finish(g,w,h,id,FINISH_STRENGTH,rx,ry,STANDARD_LIGHT,surface,i*55);
+  if(matte)matteDrawn=true;
+ }
+}
 function renderFace(c,isBack){
  let w=c.width,h=c.height,g=c.getContext('2d');g.clearRect(0,0,w,h);
  let material=$('#material').value,transparent=material==='clear',opacity=1-Number($('#transparency').value)/100;
@@ -157,8 +190,8 @@ function renderFace(c,isBack){
  if(img)cover(g,img,w,h);else if(!isBack&&demo.complete&&demo.naturalWidth)cover(g,demo,w,h);else if(!(transparent&&isBack))fallback(g,w,h,isBack?1:0);g.restore();
  if(!isBack&&state.mode==='flip'){let threshold=Number($('#transition').value)/100;let blend=clamp(.5+(Math.sin(rad(state.x))*2.6)*(1+threshold*7),0,1);g.save();g.globalAlpha=blend*(transparent?opacity:1);if(state.images.frame2)cover(g,state.images.frame2,w,h);else fallback(g,w,h,1);g.restore();g.save();g.fillStyle='rgba(255,255,255,.055)';for(let i=0;i<w;i+=5)g.fillRect(i,0,1,h);g.restore()}
  if(!isBack&&$('#layers').checked&&state.images.layer){let depth=+$('#depth').value/100;g.save();g.globalAlpha=+$('#layerOpacity').value/100;g.translate(Math.sin(rad(state.y))*w*.075*depth,-Math.sin(rad(state.x))*h*.075*depth);cover(g,state.images.layer,w,h);g.restore()}
- let kind=state.compare?'none':state.mode==='flip'?($('#flipHolo').checked?'holo':'none'):state.effect;let rx=Math.sin(rad(state.x))*45,ry=Math.sin(rad(state.y))*45;
- if(!isBack||$('#both').checked)finish(g,w,h,kind,+$('#strength').value/100,rx,ry,+$('#light').value/100);
+ let rx=Math.sin(rad(state.x))*45,ry=Math.sin(rad(state.y))*45;
+ if(!isBack||$('#both').checked)renderFinishes(g,w,h,rx,ry);
  if(state.edge!=='none'){g.strokeStyle={gold:'#d5b05c',silver:'#d9e3eb',black:'#121318'}[state.edge];g.lineWidth=13;g.strokeRect(5,5,w-10,h-10)}
  if(isBack){let m=$('#magnet').value;if(material==='magnetic'&&m==='none')m='full';if(m!=='none'){g.save();let grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,'#41474c');grad.addColorStop(.55,'#1b2024');grad.addColorStop(1,'#515961');g.fillStyle=grad;g.strokeStyle='#7b8084';g.lineWidth=2;g.shadowColor='#0009';g.shadowBlur=8;if(m==='disc'){g.beginPath();g.arc(w/2,h/2,Math.min(w,h)*.15,0,6.283);g.fill();g.stroke()}else{let margin=m==='full'?16:w*.13,hh=m==='full'?h-32:h*.15;g.fillRect(margin,(h-hh)/2,w-margin*2,hh);g.strokeRect(margin,(h-hh)/2,w-margin*2,hh)}g.restore()}}
  else{let d=$('#decor').value;if(d!=='none'){g.save();let gold=g.createLinearGradient(0,0,w,h);gold.addColorStop(0,'#a97b37');gold.addColorStop(.45,'#fff4bf');gold.addColorStop(1,'#9b6828');g.strokeStyle=gold;g.fillStyle=gold;g.lineWidth=8;
@@ -176,8 +209,8 @@ function draw(){
  card.classList.toggle('transparent',material==='clear');card.classList.toggle('layered',material==='layered'||$('#layers').checked);
  state.dirty=false
 }
-function updateButtons(){ $$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));$$('[data-orient]').forEach(b=>b.classList.toggle('active',b.dataset.orient===state.orient));$$('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===state.cat));$$('[data-edge]').forEach(b=>b.classList.toggle('active',b.dataset.edge===state.edge));$$('[data-side]').forEach(b=>b.classList.toggle('active',b.dataset.side===state.side));$('#auto').classList.toggle('active',state.auto);$('#auto').textContent=state.auto?'Ⅱ Авто':'▶ Авто';$('#compare').classList.toggle('active',state.compare);$('#compare').textContent=state.compare?'Вернуть покрытие':'Без покрытия';$('#current').textContent=state.compare?'Без покрытия':state.mode==='flip'?'Лентикулярная карта':catalog[state.cat].find(x=>x[0]===state.effect)?.[1]||'Без покрытия';}
-function buildPatterns(){let el=$('#patterns');el.innerHTML='';for(let [id,name] of catalog[state.cat]){let b=document.createElement('button');b.className='pattern'+(state.effect===id?' active':'');let c=mk(90,90),g=c.getContext('2d');let base=g.createLinearGradient(0,0,90,90);base.addColorStop(0,'#1d344c');base.addColorStop(1,'#526174');g.fillStyle=base;g.fillRect(0,0,90,90);finish(g,90,90,id,1,-9,-9,1);let t=document.createElement('span');t.textContent=name;b.append(c,t);b.onclick=()=>{state.effect=id;state.compare=false;buildPatterns();updateButtons();state.dirty=true};el.append(b)}}
+function updateButtons(){ $$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));$$('[data-orient]').forEach(b=>b.classList.toggle('active',b.dataset.orient===state.orient));$$('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===state.cat));$$('[data-edge]').forEach(b=>b.classList.toggle('active',b.dataset.edge===state.edge));$$('[data-side]').forEach(b=>b.classList.toggle('active',b.dataset.side===state.side));$('#auto').classList.toggle('active',state.auto);$('#auto').textContent=state.auto?'Ⅱ Авто':'▶ Авто';$('#compare').classList.toggle('active',state.compare);$('#compare').textContent=state.compare?'Вернуть покрытие':'Без покрытия';$('#current').textContent=coverageName();}
+function buildPatterns(){syncSecondFinish();let el=$('#patterns');el.innerHTML='';for(let [id,name] of catalog[state.cat]){let b=document.createElement('button');b.className='pattern'+(state.effect===id?' active':'');let c=mk(90,90),g=c.getContext('2d');let base=g.createLinearGradient(0,0,90,90);base.addColorStop(0,'#1d344c');base.addColorStop(1,'#526174');g.fillStyle=base;g.fillRect(0,0,90,90);finish(g,90,90,id,FINISH_STRENGTH,-9,-9,STANDARD_LIGHT);let t=document.createElement('span');t.textContent=name;b.append(c,t);b.onclick=()=>{state.effect=id;state.compare=false;buildPatterns();updateButtons();state.dirty=true};el.append(b)}}
 function buildUploads(){for(let [el,keys] of [[$('#uploadGrid'),state.mode==='flip'?['front','frame2','back']:['front','back']],[$('#layerUpload'),['layer']]]){el.classList.toggle('three',keys.length===3);el.innerHTML='';for(let key of keys){let label=document.createElement('label');label.className='upload';let thumb=state.images[key]?document.createElement('img'):document.createElement('div');thumb.className='thumb';if(state.images[key])thumb.src=state.images[key].src;else thumb.textContent='+';let tx=document.createElement('div');let title=document.createElement('strong');title.textContent=key==='layer'?'Верхний слой':key==='back'?'Оборот':key==='frame2'?'Кадр 2':state.mode==='flip'?'Кадр 1':'Лицевая';let sub=document.createElement('small');sub.textContent=state.names[key]||'Загрузить';tx.append(title,sub);let input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('aria-label','Загрузить: '+title.textContent);const receive=file=>{if(!file||!file.type.startsWith('image/'))return;let img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{if(state.images[key])URL.revokeObjectURL(state.images[key].src);state.images[key]=img;state.names[key]=file.name;if(key!=='layer')setView(key);state.dirty=true;buildUploads();updateButtons()};img.onerror=()=>{URL.revokeObjectURL(url);alert('Не удалось открыть изображение. Попробуйте PNG или JPG.')};img.src=url};input.onchange=()=>receive(input.files[0]);label.ondragover=e=>{e.preventDefault();label.style.borderColor='#b6f3df'};label.ondragleave=()=>label.style.borderColor='';label.ondrop=e=>{e.preventDefault();label.style.borderColor='';receive(e.dataTransfer.files[0])};label.append(thumb,tx,input);el.append(label)}}}
 function sides(){let el=$('#sides');el.innerHTML='';for(let [k,n] of state.mode==='flip'?[['front','Кадр 1'],['frame2','Кадр 2'],['back','Оборот']]:[['front','Лицевая'],['back','Оборот']]){let b=document.createElement('button');b.dataset.side=k;b.textContent=n;b.onclick=()=>{setView(k)};el.append(b)}updateButtons()}
 function mode(m){state.mode=m;setView('front');state.compare=false;$('#normalControls').hidden=m==='flip';$('#flipControls').hidden=m!=='flip';$('#finishTitle').textContent=m==='flip'?'Настройка перелива':'Покрытие';buildUploads();sides();state.dirty=true}
@@ -187,7 +220,9 @@ $$('[data-edge]').forEach(b=>b.onclick=()=>{state.edge=b.dataset.edge;updateButt
 $$('[data-bg]').forEach(b=>b.onclick=()=>{$$('[data-bg]').forEach(x=>x.classList.toggle('chosen',x===b));stage.style.background=b.dataset.bg});
 $('#compare').onclick=()=>{state.compare=!state.compare;state.dirty=true;updateButtons()};
 $('#auto').onclick=()=>{state.auto=!state.auto;state.baseX=state.x;state.baseY=state.y;state.tx=state.x;state.ty=state.y;state.hoverX=state.hoverY=0;autoStart=performance.now();updateButtons()};$('#center').onclick=()=>{setView('front')};
-for(let k of ['strength','light','transition'])$('#'+k).oninput=()=>{$('#'+(k==='transition'?'transitionValue':k+'Val')).textContent=$('#'+k).value+'%';state.dirty=true};
+$('#transition').oninput=()=>{$('#transitionValue').textContent=$('#transition').value+'%';state.dirty=true};
+$('#doubleFinish').onchange=()=>{state.doubleFinish=$('#doubleFinish').checked;state.compare=false;syncSecondFinish();updateButtons();state.dirty=true;refreshOrder()};
+$('#secondFinish').onchange=()=>{state.secondEffect=$('#secondFinish').value;state.compare=false;updateButtons();state.dirty=true;refreshOrder()};
 for(let k of ['both','flipHolo'])$('#'+k).onchange=()=>state.dirty=true;
 let dragging=false,lastX=0,lastY=0,anchorX=null,anchorY=null,activePointer=null,autoStart=0;
 function hover(e){let r=stage.getBoundingClientRect();if(anchorX===null){anchorX=r.left+r.width/2;anchorY=r.top+r.height/2}
@@ -204,8 +239,8 @@ stage.addEventListener('keydown',e=>{const d={ArrowLeft:[0,-15],ArrowRight:[0,15
 $('#motion').onclick=async()=>{if(!window.DeviceOrientationEvent){alert('На этом устройстве датчик наклона недоступен. Используйте мышь или палец.');return}if(!state.motion&&typeof DeviceOrientationEvent.requestPermission==='function'){try{if(await DeviceOrientationEvent.requestPermission()!=='granted')return}catch{return}}state.motion=!state.motion;$('#motion').classList.toggle('active',state.motion)};
 window.addEventListener('deviceorientation',e=>{if(!state.motion||state.auto||dragging||e.beta===null)return;state.tx=state.baseX+clamp((e.beta-45)*.7,-28,28);state.ty=state.baseY+clamp(e.gamma*.8,-35,35)});
 $('#export').onclick=()=>{draw();let a=document.createElement('a');a.download='card-gloss-'+(state.side==='back'?'back':'front')+'.png';a.href=(state.side==='back'?back:front).toDataURL('image/png');a.click()};
-$('#reset').onclick=()=>{if(Object.keys(state.images).length&&!confirm('Удалить все загруженные макеты и сбросить настройки?'))return;for(let img of Object.values(state.images))URL.revokeObjectURL(img.src);state.images={};state.names={};state.cat='gloss';state.effect='microHearts';state.auto=false;state.edge='none';state.compare=false;$('#strength').value=75;$('#light').value=70;$('#transition').value=70;for(let k of ['strength','light','transition'])$('#'+k).oninput();$('#both').checked=true;$('#flipHolo').checked=false;$$('[data-orient]')[0].click();$$('[data-bg]')[0].click();mode('normal');for(let [k,v] of Object.entries({material:'paper',magnet:'none',decor:'none',thickness:8,transparency:45,depth:45,layerOpacity:100})){$('#'+k).value=v}$('#layers').checked=false;updateConstruction();buildPatterns();updateButtons()};
-let lastDraw=0;function loop(t){effectTime=t;if(state.cat==='gloss'&&!state.compare&&state.mode==='normal')state.dirty=true;if(state.auto){let elapsed=t-autoStart;state.tx=state.baseX+Math.sin(elapsed/1100)*28;state.ty=state.baseY+elapsed*.055}let delta=Math.abs(state.x-state.tx)+Math.abs(state.y-state.ty);if(delta>.025){let smooth=dragging?.42:.20;state.x+=(state.tx-state.x)*smooth;state.y+=(state.ty-state.y)*smooth;state.dirty=true}if(state.dirty&&t-lastDraw>25){draw();lastDraw=t}requestAnimationFrame(loop)}
+$('#reset').onclick=()=>{if(Object.keys(state.images).length&&!confirm('Удалить все загруженные макеты и сбросить настройки?'))return;for(let img of Object.values(state.images))URL.revokeObjectURL(img.src);state.images={};state.names={};state.cat='gloss';state.effect='microHearts';state.auto=false;state.edge='none';state.compare=false;state.doubleFinish=false;state.secondEffect='cells';syncSecondFinish();$('#transition').value=70;$('#transition').oninput();$('#both').checked=true;$('#flipHolo').checked=false;$$('[data-orient]')[0].click();$$('[data-bg]')[0].click();mode('normal');for(let [k,v] of Object.entries({material:'paper',magnet:'none',decor:'none',thickness:8,transparency:45,depth:45,layerOpacity:100})){$('#'+k).value=v}$('#layers').checked=false;updateConstruction();buildPatterns();updateButtons()};
+let lastDraw=0;function loop(t){effectTime=t;if(!state.compare&&state.mode==='normal'&&(state.cat==='gloss'||(state.doubleFinish&&!isMatte(state.secondEffect))))state.dirty=true;if(state.auto){let elapsed=t-autoStart;state.tx=state.baseX+Math.sin(elapsed/1100)*28;state.ty=state.baseY+elapsed*.055}let delta=Math.abs(state.x-state.tx)+Math.abs(state.y-state.ty);if(delta>.025){let smooth=dragging?.42:.20;state.x+=(state.tx-state.x)*smooth;state.y+=(state.ty-state.y)*smooth;state.dirty=true}if(state.dirty&&t-lastDraw>25){draw();lastDraw=t}requestAnimationFrame(loop)}
 // Укажите HTTPS-адрес вашего Telegram Worker после его настройки. Токен бота здесь не нужен.
 const ORDER_API_URL = '';
 const selectedText=id=>{let el=$('#'+id);return el.options[el.selectedIndex].textContent};
@@ -217,8 +252,8 @@ function updateConstruction(){
 }
 for(let id of ['material','magnet','decor','layers','transparency','thickness','depth','layerOpacity'])$('#'+id).addEventListener('input',()=>{if(id==='material'&&$('#material').value==='layered')$('#layers').checked=true;updateConstruction()});
 function orderSpec(){
- let coverage=state.compare?'Без покрытия':state.mode==='flip'?($('#flipHolo').checked?'Переливашка с голографиком':'Переливашка без голографика'):catalog[state.cat].find(x=>x[0]===state.effect)?.[1]||'Без покрытия';
- return {type:state.mode==='flip'?'Переливашка':'Обычная карта',orientation:state.orient==='portrait'?'Вертикальная':'Горизонтальная',base:selectedText('material'),lamination:coverage,laminationBack:$('#both').checked?'Да':'Нет',intensity:$('#strength').value+'%',light:$('#light').value+'%',edge:{none:'Без канта',gold:'Золото',silver:'Серебро',black:'Чёрный'}[state.edge],thickness:$('#thicknessVal').textContent,magnet:$('#material').value==='magnetic'&&$('#magnet').value==='none'?'Магнитная подложка':selectedText('magnet'),decor:selectedText('decor'),transparency:$('#material').value==='clear'?$('#transparency').value+'%':'Не применяется',layer:$('#layers').checked?('Да, глубина '+$('#depth').value+'%, непрозрачность '+$('#layerOpacity').value+'%'):'Нет',transition:state.mode==='flip'?$('#transition').value+'%':'Не применяется'}
+ let coverage=state.compare?'Без покрытия':state.mode==='flip'?($('#flipHolo').checked?'Переливашка с голографиком':'Переливашка без голографика'):coverageName();
+ return {type:state.mode==='flip'?'Переливашка':'Обычная карта',orientation:state.orient==='portrait'?'Вертикальная':'Горизонтальная',base:selectedText('material'),lamination:coverage,laminationBack:$('#both').checked?'Да':'Нет',intensity:'100%',light:'70%',edge:{none:'Без канта',gold:'Золото',silver:'Серебро',black:'Чёрный'}[state.edge],thickness:$('#thicknessVal').textContent,magnet:$('#material').value==='magnetic'&&$('#magnet').value==='none'?'Магнитная подложка':selectedText('magnet'),decor:selectedText('decor'),transparency:$('#material').value==='clear'?$('#transparency').value+'%':'Не применяется',layer:$('#layers').checked?('Да, глубина '+$('#depth').value+'%, непрозрачность '+$('#layerOpacity').value+'%'):'Нет',transition:state.mode==='flip'?$('#transition').value+'%':'Не применяется'}
 }
 function refreshOrder(){let d=orderSpec();$('#orderSummary').textContent=[d.type,d.base,d.lamination,d.edge,d.magnet==='Не нужен'?'':d.magnet,d.decor==='Без декора'?'':d.decor,d.layer==='Нет'?'':'Доп. слой'].filter(Boolean).join(' · ')}
 document.addEventListener('click',()=>setTimeout(refreshOrder,0));document.addEventListener('input',()=>refreshOrder());
