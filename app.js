@@ -5,7 +5,7 @@ const catalog={
  matte:[['cells','Ячейки'],['frost','Мороз'],['metal','Металл']]
 };
 const FINISH_STRENGTH=1, STANDARD_LIGHT=.7;
-const state={mode:'normal',cat:'gloss',effect:'microHearts',doubleFinish:false,secondEffect:'cells',side:'front',orient:'portrait',x:-6,y:-12,tx:-6,ty:-12,auto:false,compare:false,edge:'none',stage:'#101523',images:{},names:{},flip:false,motion:false,dirty:true,baseX:-6,baseY:-12,hoverX:0,hoverY:0};
+const state={mode:'normal',cat:'gloss',effect:'microHearts',doubleFinish:false,secondCat:'matte',secondEffect:'cells',side:'front',orient:'portrait',x:-6,y:-12,tx:-6,ty:-12,auto:false,compare:false,edge:'none',stage:'#101523',images:{},names:{},flip:false,motion:false,dirty:true,baseX:-6,baseY:-12,hoverX:0,hoverY:0};
 const front=$('#front'),back=$('#back'),stage=$('#stage'),card=$('#card');
 /* Build the four rounded corners from short, depth-spanning tangent facets. */
 function buildCardCorners(){
@@ -160,17 +160,15 @@ const isMatte=id=>catalog.matte.some(v=>v[0]===id);
 function chosenFinishes(){if(state.compare)return [];if(state.mode==='flip')return $('#flipHolo').checked?['holo']:[];return state.doubleFinish&&state.secondEffect!==state.effect?[state.effect,state.secondEffect]:[state.effect]}
 function coverageName(){return state.compare?'Без покрытия':state.mode==='flip'?'Лентикулярная карта':chosenFinishes().map(finishName).join(' + ')}
 function syncSecondFinish(){
- const el=$('#secondFinish');
- el.replaceChildren();
- for(const [cat,items] of Object.entries(catalog)){
-  const group=document.createElement('optgroup');group.label=cat==='gloss'?'Глянцевые':'Матовые';
-  for(const [id,name] of items){if(id===state.effect)continue;const option=document.createElement('option');option.value=id;option.textContent=name;group.append(option)}
-  el.append(group);
+ if(!catalog[state.secondCat].some(v=>v[0]===state.secondEffect)||state.secondEffect===state.effect){
+  state.secondEffect=catalog[state.secondCat].find(v=>v[0]!==state.effect)[0];
  }
- if(!allFinishes.some(v=>v[0]===state.secondEffect)||state.secondEffect===state.effect)state.secondEffect=allFinishes.find(v=>v[0]!==state.effect)[0];
- el.value=state.secondEffect;
  $('#doubleFinish').checked=state.doubleFinish;
  $('#secondFinishOptions').hidden=!state.doubleFinish;
+ $$('[data-second-cat]').forEach(b=>b.classList.toggle('active',b.dataset.secondCat===state.secondCat));
+ if(state.doubleFinish)buildPatternGrid($('#secondPatterns'),state.secondCat,state.secondEffect,id=>{
+  state.secondEffect=id;state.compare=false;syncSecondFinish();updateButtons();state.dirty=true;refreshOrder();
+ },state.effect);
 }
 function renderFinishes(g,w,h,rx,ry){
  const kinds=chosenFinishes().sort((a,b)=>Number(isMatte(b))-Number(isMatte(a)));
@@ -210,7 +208,19 @@ function draw(){
  state.dirty=false
 }
 function updateButtons(){ $$('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===state.mode));$$('[data-orient]').forEach(b=>b.classList.toggle('active',b.dataset.orient===state.orient));$$('[data-cat]').forEach(b=>b.classList.toggle('active',b.dataset.cat===state.cat));$$('[data-edge]').forEach(b=>b.classList.toggle('active',b.dataset.edge===state.edge));$$('[data-side]').forEach(b=>b.classList.toggle('active',b.dataset.side===state.side));$('#auto').classList.toggle('active',state.auto);$('#auto').textContent=state.auto?'Ⅱ Авто':'▶ Авто';$('#compare').classList.toggle('active',state.compare);$('#compare').textContent=state.compare?'Вернуть покрытие':'Без покрытия';$('#current').textContent=coverageName();}
-function buildPatterns(){syncSecondFinish();let el=$('#patterns');el.innerHTML='';for(let [id,name] of catalog[state.cat]){let b=document.createElement('button');b.className='pattern'+(state.effect===id?' active':'');let c=mk(90,90),g=c.getContext('2d');let base=g.createLinearGradient(0,0,90,90);base.addColorStop(0,'#1d344c');base.addColorStop(1,'#526174');g.fillStyle=base;g.fillRect(0,0,90,90);finish(g,90,90,id,FINISH_STRENGTH,-9,-9,STANDARD_LIGHT);let t=document.createElement('span');t.textContent=name;b.append(c,t);b.onclick=()=>{state.effect=id;state.compare=false;buildPatterns();updateButtons();state.dirty=true};el.append(b)}}
+function buildPatternGrid(el,cat,selected,onSelect,excluded){
+ el.replaceChildren();
+ for(const [id,name] of catalog[cat]){
+  if(id===excluded)continue;
+  const b=document.createElement('button');b.type='button';b.className='pattern'+(selected===id?' active':'');b.setAttribute('aria-pressed',String(selected===id));
+  const c=mk(90,90),g=c.getContext('2d'),base=g.createLinearGradient(0,0,90,90);base.addColorStop(0,'#1d344c');base.addColorStop(1,'#526174');g.fillStyle=base;g.fillRect(0,0,90,90);finish(g,90,90,id,FINISH_STRENGTH,-9,-9,STANDARD_LIGHT);
+  const t=document.createElement('span');t.textContent=name;b.append(c,t);b.onclick=()=>onSelect(id);el.append(b);
+ }
+}
+function buildPatterns(){
+ buildPatternGrid($('#patterns'),state.cat,state.effect,id=>{state.effect=id;state.compare=false;buildPatterns();updateButtons();state.dirty=true;refreshOrder()});
+ syncSecondFinish();
+}
 function buildUploads(){for(let [el,keys] of [[$('#uploadGrid'),state.mode==='flip'?['front','frame2','back']:['front','back']],[$('#layerUpload'),['layer']]]){el.classList.toggle('three',keys.length===3);el.innerHTML='';for(let key of keys){let label=document.createElement('label');label.className='upload';let thumb=state.images[key]?document.createElement('img'):document.createElement('div');thumb.className='thumb';if(state.images[key])thumb.src=state.images[key].src;else thumb.textContent='+';let tx=document.createElement('div');let title=document.createElement('strong');title.textContent=key==='layer'?'Верхний слой':key==='back'?'Оборот':key==='frame2'?'Кадр 2':state.mode==='flip'?'Кадр 1':'Лицевая';let sub=document.createElement('small');sub.textContent=state.names[key]||'Загрузить';tx.append(title,sub);let input=document.createElement('input');input.type='file';input.accept='image/*';input.setAttribute('aria-label','Загрузить: '+title.textContent);const receive=file=>{if(!file||!file.type.startsWith('image/'))return;let img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{if(state.images[key])URL.revokeObjectURL(state.images[key].src);state.images[key]=img;state.names[key]=file.name;if(key!=='layer')setView(key);state.dirty=true;buildUploads();updateButtons()};img.onerror=()=>{URL.revokeObjectURL(url);alert('Не удалось открыть изображение. Попробуйте PNG или JPG.')};img.src=url};input.onchange=()=>receive(input.files[0]);label.ondragover=e=>{e.preventDefault();label.style.borderColor='#b6f3df'};label.ondragleave=()=>label.style.borderColor='';label.ondrop=e=>{e.preventDefault();label.style.borderColor='';receive(e.dataTransfer.files[0])};label.append(thumb,tx,input);el.append(label)}}}
 function sides(){let el=$('#sides');el.innerHTML='';for(let [k,n] of state.mode==='flip'?[['front','Кадр 1'],['frame2','Кадр 2'],['back','Оборот']]:[['front','Лицевая'],['back','Оборот']]){let b=document.createElement('button');b.dataset.side=k;b.textContent=n;b.onclick=()=>{setView(k)};el.append(b)}updateButtons()}
 function mode(m){state.mode=m;setView('front');state.compare=false;$('#normalControls').hidden=m==='flip';$('#flipControls').hidden=m!=='flip';$('#finishTitle').textContent=m==='flip'?'Настройка перелива':'Покрытие';buildUploads();sides();state.dirty=true}
@@ -222,7 +232,7 @@ $('#compare').onclick=()=>{state.compare=!state.compare;state.dirty=true;updateB
 $('#auto').onclick=()=>{state.auto=!state.auto;state.baseX=state.x;state.baseY=state.y;state.tx=state.x;state.ty=state.y;state.hoverX=state.hoverY=0;autoStart=performance.now();updateButtons()};$('#center').onclick=()=>{setView('front')};
 $('#transition').oninput=()=>{$('#transitionValue').textContent=$('#transition').value+'%';state.dirty=true};
 $('#doubleFinish').onchange=()=>{state.doubleFinish=$('#doubleFinish').checked;state.compare=false;syncSecondFinish();updateButtons();state.dirty=true;refreshOrder()};
-$('#secondFinish').onchange=()=>{state.secondEffect=$('#secondFinish').value;state.compare=false;updateButtons();state.dirty=true;refreshOrder()};
+$('[data-second-cat]').forEach(b=>b.onclick=()=>{state.secondCat=b.dataset.secondCat;state.compare=false;syncSecondFinish();updateButtons();state.dirty=true;refreshOrder()});
 for(let k of ['both','flipHolo'])$('#'+k).onchange=()=>state.dirty=true;
 let dragging=false,lastX=0,lastY=0,anchorX=null,anchorY=null,activePointer=null,autoStart=0;
 function hover(e){let r=stage.getBoundingClientRect();if(anchorX===null){anchorX=r.left+r.width/2;anchorY=r.top+r.height/2}
@@ -239,7 +249,7 @@ stage.addEventListener('keydown',e=>{const d={ArrowLeft:[0,-15],ArrowRight:[0,15
 $('#motion').onclick=async()=>{if(!window.DeviceOrientationEvent){alert('На этом устройстве датчик наклона недоступен. Используйте мышь или палец.');return}if(!state.motion&&typeof DeviceOrientationEvent.requestPermission==='function'){try{if(await DeviceOrientationEvent.requestPermission()!=='granted')return}catch{return}}state.motion=!state.motion;$('#motion').classList.toggle('active',state.motion)};
 window.addEventListener('deviceorientation',e=>{if(!state.motion||state.auto||dragging||e.beta===null)return;state.tx=state.baseX+clamp((e.beta-45)*.7,-28,28);state.ty=state.baseY+clamp(e.gamma*.8,-35,35)});
 $('#export').onclick=()=>{draw();let a=document.createElement('a');a.download='card-gloss-'+(state.side==='back'?'back':'front')+'.png';a.href=(state.side==='back'?back:front).toDataURL('image/png');a.click()};
-$('#reset').onclick=()=>{if(Object.keys(state.images).length&&!confirm('Удалить все загруженные макеты и сбросить настройки?'))return;for(let img of Object.values(state.images))URL.revokeObjectURL(img.src);state.images={};state.names={};state.cat='gloss';state.effect='microHearts';state.auto=false;state.edge='none';state.compare=false;state.doubleFinish=false;state.secondEffect='cells';syncSecondFinish();$('#transition').value=70;$('#transition').oninput();$('#both').checked=true;$('#flipHolo').checked=false;$$('[data-orient]')[0].click();$$('[data-bg]')[0].click();mode('normal');for(let [k,v] of Object.entries({material:'paper',magnet:'none',decor:'none',thickness:8,transparency:45,depth:45,layerOpacity:100})){$('#'+k).value=v}$('#layers').checked=false;updateConstruction();buildPatterns();updateButtons()};
+$('#reset').onclick=()=>{if(Object.keys(state.images).length&&!confirm('Удалить все загруженные макеты и сбросить настройки?'))return;for(let img of Object.values(state.images))URL.revokeObjectURL(img.src);state.images={};state.names={};state.cat='gloss';state.effect='microHearts';state.auto=false;state.edge='none';state.compare=false;state.doubleFinish=false;state.secondCat='matte';state.secondEffect='cells';syncSecondFinish();$('#transition').value=70;$('#transition').oninput();$('#both').checked=true;$('#flipHolo').checked=false;$$('[data-orient]')[0].click();$$('[data-bg]')[0].click();mode('normal');for(let [k,v] of Object.entries({material:'paper',magnet:'none',decor:'none',thickness:8,transparency:45,depth:45,layerOpacity:100})){$('#'+k).value=v}$('#layers').checked=false;updateConstruction();buildPatterns();updateButtons()};
 let lastDraw=0;function loop(t){effectTime=t;if(!state.compare&&state.mode==='normal'&&(state.cat==='gloss'||(state.doubleFinish&&!isMatte(state.secondEffect))))state.dirty=true;if(state.auto){let elapsed=t-autoStart;state.tx=state.baseX+Math.sin(elapsed/1100)*28;state.ty=state.baseY+elapsed*.055}let delta=Math.abs(state.x-state.tx)+Math.abs(state.y-state.ty);if(delta>.025){let smooth=dragging?.42:.20;state.x+=(state.tx-state.x)*smooth;state.y+=(state.ty-state.y)*smooth;state.dirty=true}if(state.dirty&&t-lastDraw>25){draw();lastDraw=t}requestAnimationFrame(loop)}
 // Укажите HTTPS-адрес вашего Telegram Worker после его настройки. Токен бота здесь не нужен.
 const ORDER_API_URL = '';
