@@ -1,7 +1,7 @@
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
 const catalog={
- gloss:[['microHearts','Мелкие сердца'],['butterflyHearts','Бабочки и сердца'],['prismClouds','Призматические переливы'],['holoRain','Голографический дождь'],['burstFlowers','Фейерверки'],['waveMosaic','Волновая мозаика'],['winterSnow','Снежинки'],['magicGlints','Волшебные блики'],['starDust','Россыпь звёзд']],
+ gloss:[['microHearts','Сердечки'],['butterflyHearts','Бабочки'],['prismClouds','Призматические переливы'],['holoRain','Голографический дождь'],['burstFlowers','Фейерверки'],['winterSnow','Снежинки'],['magicGlints','Волшебные блики']],
  matte:[['cells','Ячейки'],['frost','Мороз'],['metal','Металл']]
 };
 const state={mode:'normal',cat:'gloss',effect:'microHearts',side:'front',orient:'portrait',x:-6,y:-12,tx:-6,ty:-12,auto:false,compare:false,edge:'none',stage:'#101523',images:{},names:{},flip:false,motion:false,dirty:true,baseX:-6,baseY:-12,hoverX:0,hoverY:0};
@@ -50,7 +50,7 @@ for(const [kind,src] of Object.entries(matteTextureSources)){
 }
 function star(c,x,y,r,n=5,inner=.43){c.beginPath();for(let i=0;i<2*n;i++){let a=i*Math.PI/n-Math.PI/2,rr=i%2?r*inner:r;c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}c.closePath()}
 function mask(kind,w,h){const key=kind+w+'x'+h;if(masks.has(key))return masks.get(key);let c=mk(w,h),g=c.getContext('2d'),r=rnd(138),s=w/600;
- const matteTexture=matteTextureImages[kind];
+ const matteTexture=kind==='cells'?matteTextureImages[kind]:null;
  if(matteTexture&&matteTexture.complete&&matteTexture.naturalWidth){
   g.drawImage(matteTexture,0,0,w,h);
   g.globalCompositeOperation='source-in';
@@ -70,11 +70,11 @@ function mask(kind,w,h){const key=kind+w+'x'+h;if(masks.has(key))return masks.ge
  const snowflake=(x,y,z,a=1)=>{for(let j=0;j<6;j++){let q=j*Math.PI/3,dx=Math.cos(q),dy=Math.sin(q);line(x,y,x+dx*z,y+dy*z,1.15*s,a);for(let p of [-1,1])line(x+dx*z*.58,y+dy*z*.58,x+Math.cos(q+p*.55)*z*.66,y+Math.sin(q+p*.55)*z*.66,.9*s,a)}};
  switch(kind){
  case'microHearts':{
-  let gap=30*s;for(let row=-1,y=0;y<h+gap;y+=gap,row++)for(let x=(row%2)*gap*.5;x<w+gap;x+=gap){let jx=(r()-.5)*8*s,jy=(r()-.5)*8*s;heart(x+jx,y+jy,(.34+r()*.12)*s,.42+r()*.42)}
-  break}
+  let gap=72*s;for(let row=-1,y=10*s;y<h+gap;y+=gap,row++)for(let x=(row%2)*gap*.52+16*s;x<w+gap;x+=gap){heart(x+(r()-.5)*20*s,y+(r()-.5)*20*s,(.9+r()*.48)*s,.64+r()*.34)}
+  for(let i=0;i<260;i++){let q=(.7+r()*1.6)*s;g.globalAlpha=.22+r()*.36;g.beginPath();g.arc(r()*w,r()*h,q,0,6.283);g.fill()}g.globalAlpha=1;break}
  case'butterflyHearts':{
-  for(let i=0;i<54;i++){let x=r()*w,y=r()*h,z=(.65+r()*1.25)*s;g.save();g.translate(x,y);g.rotate((r()-.5)*.8);g.scale(z,z);g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-8,-15,-24,-14,-18,-2);g.bezierCurveTo(-15,5,-7,7,0,2);g.bezierCurveTo(7,7,15,5,18,-2);g.bezierCurveTo(24,-14,8,-15,0,0);g.strokeStyle='rgba(255,255,255,'+(.55+r()*.4)+')';g.lineWidth=1.25/z;g.stroke();g.beginPath();g.moveTo(0,-1);g.lineTo(0,8);g.stroke();g.restore()}
-  for(let i=0;i<150;i++)heart(r()*w,r()*h,(.16+r()*.22)*s,.25+r()*.5);dots(850,1.2,.46);break}
+  for(let i=0;i<29;i++){let x=r()*w,y=r()*h,z=(1.15+r()*1.05)*s;g.save();g.translate(x,y);g.rotate((r()-.5)*.65);g.scale(z,z);g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-8,-17,-25,-16,-19,-2);g.bezierCurveTo(-16,7,-7,8,0,2);g.bezierCurveTo(7,8,16,7,19,-2);g.bezierCurveTo(25,-16,8,-17,0,0);g.strokeStyle='rgba(255,255,255,'+(.72+r()*.27)+')';g.lineWidth=1.85/z;g.stroke();g.beginPath();g.moveTo(0,-2);g.lineTo(0,9);g.moveTo(-1,-1);g.quadraticCurveTo(-4,-7,-7,-8);g.moveTo(1,-1);g.quadraticCurveTo(4,-7,7,-8);g.stroke();g.restore()}
+  for(let i=0;i<230;i++){let x=r()*w,y=r()*h,rr=(1+r()*4)*s;g.beginPath();g.arc(x,y,rr,0,6.283);g.strokeStyle='rgba(255,255,255,'+(.24+r()*.48)+')';g.lineWidth=.85*s;g.stroke()}break}
  case'prismClouds':{
   g.filter='blur('+(7*s)+'px)';for(let i=0;i<22;i++){let x=r()*w,y=r()*h,rx=(28+r()*110)*s,ry=(13+r()*48)*s;g.save();g.translate(x,y);g.rotate((r()-.5)*1.5);g.beginPath();g.ellipse(0,0,rx,ry,0,0,6.283);g.fillStyle='rgba(255,255,255,'+(.22+r()*.5)+')';g.fill();g.restore()}g.filter='none';for(let i=0;i<55;i++){let x=r()*w,y=r()*h,z=(6+r()*18)*s;sparkle(x,y,z/12,.15+r()*.38)}break}
  case'holoRain':{
@@ -84,7 +84,7 @@ function mask(kind,w,h){const key=kind+w+'x'+h;if(masks.has(key))return masks.ge
  case'waveMosaic':{
   for(let c=0;c<5;c++){let cx=(.08+c*.24)*w,cy=(.22+(c%2)*.34)*h;for(let rr=18*s;rr<520*s;rr+=13*s){g.beginPath();g.arc(cx,cy,rr,-1.25,1.25);g.setLineDash([(5+r()*11)*s,(3+r()*7)*s]);g.lineDashOffset=r()*18*s;g.strokeStyle='rgba(255,255,255,'+(.2+r()*.55)+')';g.lineWidth=(.65+r()*.8)*s;g.stroke()}}g.setLineDash([]);break}
  case'winterSnow':{
-  for(let i=0;i<80;i++){let z=(5+r()*20)*s;snowflake(r()*w,r()*h,z,.32+r()*.64)}for(let i=0;i<95;i++)heart(r()*w,r()*h,(.12+r()*.14)*s,.18+r()*.3);break}
+  for(let i=0;i<36;i++){let z=(17+r()*27)*s;snowflake(r()*w,r()*h,z,.68+r()*.31)}for(let i=0;i<115;i++){let z=(4+r()*10)*s;snowflake(r()*w,r()*h,z,.34+r()*.42)}dots(420,1.1,.3);break}
  case'magicGlints':{
   for(let i=0;i<145;i++){let z=(.18+r()*.72)*s;sparkle(r()*w,r()*h,z,.24+r()*.7)}dots(1600,1.2,.42);break}
  case'starDust':{
@@ -96,11 +96,11 @@ function mask(kind,w,h){const key=kind+w+'x'+h;if(masks.has(key))return masks.ge
  case'firework':for(let i=0;i<32;i++){let x=r()*w,y=r()*h,rr=(20+r()*75)*s;for(let j=0;j<32;j++){let a=j*Math.PI/16,rad=rr*(.3+r()*.7);line(x+Math.cos(a)*rr*.14,y+Math.sin(a)*rr*.14,x+Math.cos(a)*rad,y+Math.sin(a)*rad,1.2*s,.45+r()*.5)}}break;
  case'sequins':for(let i=0;i<320;i++){let x=r()*w,y=r()*h,rr=(3+r()*8)*s;g.beginPath();g.arc(x,y,rr,0,Math.PI*2);g.fillStyle='rgba(255,255,255,'+(.2+r()*.6)+')';g.fill();g.strokeStyle='#fff';g.lineWidth=.9*s;g.stroke()}break;
  case'grid':grid(23,1.1);dots(14000,1.6,.38);break;case'bigGrid':grid(105,2.4);dots(13000,2,.4);break;
- case'frost':for(let i=0;i<40;i++){let x=r()*w;for(let j=0;j<80;j++){let y=r()*h;line(x+(r()-.5)*12*s,y,x+(r()-.5)*22*s,y-9*s,1.4*s,.3+r()*.5)}}dots(12000,2,.35);break;
+ case'frost':for(let i=0;i<58;i++){let x=r()*w,y=r()*h,a=r()*6.283,len=(38+r()*92)*s,parts=5+Math.floor(r()*5);for(let j=0;j<parts;j++){let x2=x+Math.cos(a)*len/parts,y2=y+Math.sin(a)*len/parts;line(x,y,x2,y2,(.75+r()*.8)*s,.38+r()*.5);let ba=a+.62,bl=len/parts*(.45+r()*.55);line(x2,y2,x2-Math.cos(ba)*bl,y2-Math.sin(ba)*bl,.65*s,.3+r()*.45);ba=a-.62;line(x2,y2,x2-Math.cos(ba)*bl,y2-Math.sin(ba)*bl,.65*s,.3+r()*.45);x=x2;y=y2;a+=(r()-.5)*.22}}dots(8500,1.5,.28);break;
  case'stripes':for(let x=0;x<w;x+=33*s){g.fillStyle='#fff7';g.fillRect(x,0,3.8*s,h)}dots(9000,1.5,.4);break;
  case'brush':for(let i=0;i<36;i++){g.beginPath();g.ellipse(w*.1,h*.7,(80+i*20)*s,(190+i*22)*s,-.45,0,Math.PI*2);g.lineWidth=4*s;g.strokeStyle='#fff7';g.stroke()}dots(5000,1.5,.4);break;
  case'flowers':case'leaves':for(let i=0;i<70;i++){let x=r()*w,y=r()*h,rr=(9+r()*12)*s;g.save();g.translate(x,y);g.rotate(r()*6.28);g.strokeStyle='#fffc';g.lineWidth=1.5*s;if(kind==='flowers'){for(let j=0;j<5;j++){g.rotate(Math.PI*2/5);g.beginPath();g.ellipse(rr*.6,0,rr,.45*rr,0,0,6.28);g.stroke()}}else{g.beginPath();g.ellipse(0,0,rr,rr*.37,0,0,6.28);g.stroke();line(-rr,0,rr,0,1.2*s,.8);for(let j=-2;j<3;j++){line(j*rr*.24,0,(j+.6)*rr*.24,-rr*.29,1*s,.8);line(j*rr*.24,0,(j+.6)*rr*.24,rr*.29,1*s,.8)}}g.restore()}break;
- case'metal':for(let i=-h;i<w;i+=3.8*s)line(i,0,i+h*.7,h,.9*s,.25+r()*.6);break;
+ case'metal':for(let y=-w*.15;y<h+w*.15;y+=3.4*s)line(-12*s,y,w+12*s,y+w*.13,(.65+r()*.75)*s,.22+r()*.62);for(let y=0;y<h;y+=17*s)line(0,y,w,y+w*.13,.5*s,.18);break;
  case'linen':grid(5.5,.7);dots(12000,2,.4);break;
  case'leather':for(let i=0;i<2200;i++){let x=r()*w,y=r()*h;g.beginPath();g.arc(x,y,(1+r()*3)*s,r()*3,r()*3+3);g.strokeStyle='#fff7';g.lineWidth=.9*s;g.stroke()}break;
  case'sugar':dots(40000,2.2,.9);break;case'oldSugar':dots(26000,3.7,.85);break;case'matte':dots(26000,1.7,.6);break;
@@ -110,7 +110,8 @@ function mask(kind,w,h){const key=kind+w+'x'+h;if(masks.has(key))return masks.ge
 function cover(g,img,w,h){let k=Math.max(w/img.width,h/img.height),iw=img.width*k,ih=img.height*k;g.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih)}
 function fallback(g,w,h,variant=0){let grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,variant?'#703b52':'#0d213c');grad.addColorStop(.55,variant?'#2e2345':'#214d61');grad.addColorStop(1,'#0c1527');g.fillStyle=grad;g.fillRect(0,0,w,h);const r=rnd(variant?30:12);for(let i=0;i<190;i++){g.fillStyle='rgba(240,230,177,'+r()*.8+')';g.beginPath();g.arc(r()*w,r()*h,r()*2.2,0,Math.PI*2);g.fill()}let unit=Math.min(w,h);g.translate(w/2,h/2);for(let j=0;j<5;j++){g.strokeStyle='rgba(235,209,148,'+(.7-j*.1)+')';g.lineWidth=1.8;g.beginPath();g.arc(0,0,unit*(.16+j*.05),0,Math.PI*2);g.stroke()}g.strokeStyle='#ebd49b';g.lineWidth=2;for(let i=0;i<8;i++){g.rotate(Math.PI/4);g.beginPath();g.ellipse(0,unit*.1,unit*.055,unit*.22,0,0,Math.PI*2);g.stroke()}g.font='600 '+unit*.066+'px Georgia';g.textAlign='center';g.fillStyle='#fff0c8';g.fillText(variant?'LUNAR':'AURORA',0,unit*.51);g.font=unit*.023+'px sans-serif';g.fillText('CARD GLOSS STUDIO',0,unit*.58);g.translate(-w/2,-h/2);g.strokeStyle='#ead197';g.strokeRect(16,16,w-32,h-32);g.strokeRect(23,23,w-46,h-46)}
 const overlay=mk(600,840);
-function finish(g,w,h,kind,strength,x,y,light){if(kind==='none'||strength<=0)return;let isMat=catalog.matte.some(v=>v[0]===kind);let sx=.5-y/90,sy=.5+x/75,angle=(x-y)*2,alpha=strength*light;
+let effectTime=0;
+function finish(g,w,h,kind,strength,x,y,light){if(kind==='none'||strength<=0)return;let isMat=catalog.matte.some(v=>v[0]===kind),phase=effectTime*.018;let sx=.5-y/90+(isMat?0:Math.sin(effectTime/1250)*.035),sy=.5+x/75+(isMat?0:Math.cos(effectTime/1550)*.028),angle=(x-y)*2+(isMat?0:phase),alpha=strength*light;
  g.save();g.globalCompositeOperation='screen';
  if(isMat){
   /* Matte film scatters light instead of producing a moving mirror-like glare. */
@@ -204,7 +205,7 @@ $('#motion').onclick=async()=>{if(!window.DeviceOrientationEvent){alert('На э
 window.addEventListener('deviceorientation',e=>{if(!state.motion||state.auto||dragging||e.beta===null)return;state.tx=state.baseX+clamp((e.beta-45)*.7,-28,28);state.ty=state.baseY+clamp(e.gamma*.8,-35,35)});
 $('#export').onclick=()=>{draw();let a=document.createElement('a');a.download='card-gloss-'+(state.side==='back'?'back':'front')+'.png';a.href=(state.side==='back'?back:front).toDataURL('image/png');a.click()};
 $('#reset').onclick=()=>{if(Object.keys(state.images).length&&!confirm('Удалить все загруженные макеты и сбросить настройки?'))return;for(let img of Object.values(state.images))URL.revokeObjectURL(img.src);state.images={};state.names={};state.cat='gloss';state.effect='microHearts';state.auto=false;state.edge='none';state.compare=false;$('#strength').value=75;$('#light').value=70;$('#transition').value=70;for(let k of ['strength','light','transition'])$('#'+k).oninput();$('#both').checked=true;$('#flipHolo').checked=false;$$('[data-orient]')[0].click();$$('[data-bg]')[0].click();mode('normal');for(let [k,v] of Object.entries({material:'paper',magnet:'none',decor:'none',thickness:8,transparency:45,depth:45,layerOpacity:100})){$('#'+k).value=v}$('#layers').checked=false;updateConstruction();buildPatterns();updateButtons()};
-let lastDraw=0;function loop(t){if(state.auto){let elapsed=t-autoStart;state.tx=state.baseX+Math.sin(elapsed/1100)*28;state.ty=state.baseY+elapsed*.055}let delta=Math.abs(state.x-state.tx)+Math.abs(state.y-state.ty);if(delta>.025){let smooth=dragging?.42:.20;state.x+=(state.tx-state.x)*smooth;state.y+=(state.ty-state.y)*smooth;state.dirty=true}if(state.dirty&&t-lastDraw>25){draw();lastDraw=t}requestAnimationFrame(loop)}
+let lastDraw=0;function loop(t){effectTime=t;if(state.cat==='gloss'&&!state.compare&&state.mode==='normal')state.dirty=true;if(state.auto){let elapsed=t-autoStart;state.tx=state.baseX+Math.sin(elapsed/1100)*28;state.ty=state.baseY+elapsed*.055}let delta=Math.abs(state.x-state.tx)+Math.abs(state.y-state.ty);if(delta>.025){let smooth=dragging?.42:.20;state.x+=(state.tx-state.x)*smooth;state.y+=(state.ty-state.y)*smooth;state.dirty=true}if(state.dirty&&t-lastDraw>25){draw();lastDraw=t}requestAnimationFrame(loop)}
 // Укажите HTTPS-адрес вашего Telegram Worker после его настройки. Токен бота здесь не нужен.
 const ORDER_API_URL = '';
 const selectedText=id=>{let el=$('#'+id);return el.options[el.selectedIndex].textContent};
