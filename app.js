@@ -103,11 +103,14 @@ function finish(g,w,h,kind,strength,x,y,light){if(kind==='none'||strength<=0)ret
   g.globalAlpha=1;
   g.fillStyle='rgba(214,221,226,'+(.035+strength*.055)+')';
   g.fillRect(0,0,w,h);
-  g.globalCompositeOperation='soft-light';
-  g.globalAlpha=strength*(.24+light*.22);
+  /* Keep the matte texture clearly visible, but static and diffusely lit. */
+  g.globalCompositeOperation='screen';
+  g.globalAlpha=strength*(.58+light*.32);
   g.drawImage(mask(kind,w,h),0,0);
   g.globalAlpha=1;
   g.globalCompositeOperation='source-over';
+  g.fillStyle='rgba(28,34,40,'+(strength*.035)+')';
+  g.fillRect(0,0,w,h);
  }else{
  let rainbow=kind!=='gloss'&&kind!=='cat';let cx=w*sx,cy=h*sy;let grad=g.createLinearGradient(cx-w*.64,cy-h*.3,cx+w*.64,cy+h*.3);
  if(rainbow){for(let i=0;i<=7;i++){let hue=(i*52+angle+360)%360;grad.addColorStop(i/7,'hsla('+hue+',100%,58%,'+(i%3===0?.85:.96)+')')}overlay.width=w;overlay.height=h;let o=overlay.getContext('2d');o.fillStyle=grad;o.fillRect(0,0,w,h);o.globalCompositeOperation='destination-in';o.drawImage(mask(kind,w,h),0,0);o.globalCompositeOperation='source-over';g.globalAlpha=alpha*.91;g.drawImage(overlay,0,0);g.globalAlpha=1;if(kind==='holo'){g.globalAlpha=alpha*.25;g.fillStyle=grad;g.fillRect(0,0,w,h);g.globalAlpha=1}}
