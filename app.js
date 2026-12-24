@@ -310,6 +310,28 @@ function mask(kind,w,h){const key=kind+w+'x'+h;if(masks.has(key))return masks.ge
 function cover(g,img,w,h){let k=Math.max(w/img.width,h/img.height),iw=img.width*k,ih=img.height*k;g.drawImage(img,(w-iw)/2,(h-ih)/2,iw,ih)}
 function fallback(g,w,h,variant=0){let grad=g.createLinearGradient(0,0,w,h);grad.addColorStop(0,variant?'#703b52':'#0d213c');grad.addColorStop(.55,variant?'#2e2345':'#214d61');grad.addColorStop(1,'#0c1527');g.fillStyle=grad;g.fillRect(0,0,w,h);const r=rnd(variant?30:12);for(let i=0;i<190;i++){g.fillStyle='rgba(240,230,177,'+r()*.8+')';g.beginPath();g.arc(r()*w,r()*h,r()*2.2,0,Math.PI*2);g.fill()}let unit=Math.min(w,h);g.translate(w/2,h/2);for(let j=0;j<5;j++){g.strokeStyle='rgba(235,209,148,'+(.7-j*.1)+')';g.lineWidth=1.8;g.beginPath();g.arc(0,0,unit*(.16+j*.05),0,Math.PI*2);g.stroke()}g.strokeStyle='#ebd49b';g.lineWidth=2;for(let i=0;i<8;i++){g.rotate(Math.PI/4);g.beginPath();g.ellipse(0,unit*.1,unit*.055,unit*.22,0,0,Math.PI*2);g.stroke()}g.font='600 '+unit*.066+'px Georgia';g.textAlign='center';g.fillStyle='#fff0c8';g.fillText(variant?'LUNAR':'AURORA',0,unit*.51);g.font=unit*.023+'px sans-serif';g.fillText('CARD GLOSS STUDIO',0,unit*.58);g.translate(-w/2,-h/2);g.strokeStyle='#ead197';g.strokeRect(16,16,w-32,h-32);g.strokeRect(23,23,w-46,h-46)}
 const overlay=mk(600,840);
+const matteReliefCache=new WeakMap();
+function matteRelief(texture,kind,w,h){
+ const cached=matteReliefCache.get(texture);
+ if(cached)return cached;
+ const offset=Math.min(w,h)/600*(kind==='frost'?2.4:1.9);
+ const edge=(x,y,color)=>{
+  const canvas=mk(w,h),ctx=canvas.getContext('2d');
+  ctx.drawImage(texture,x,y);
+  ctx.globalCompositeOperation='destination-out';
+  ctx.drawImage(texture,0,0);
+  ctx.globalCompositeOperation='source-in';
+  ctx.fillStyle=color;
+  ctx.fillRect(0,0,w,h);
+  return canvas;
+ };
+ const relief={
+  highlight:edge(-offset*.65,-offset,'#fff'),
+  shadow:edge(offset*.65,offset,'#151820')
+ };
+ matteReliefCache.set(texture,relief);
+ return relief;
+}
 let effectTime=0;
 function finish(g,w,h,kind,strength,x,y,light,surface=true,hueOffset=0){if(kind==='none'||strength<=0)return;let isMat=catalog.matte.some(v=>v[0]===kind),phase=effectTime*.018;let sx=.5-y/90+(isMat?0:Math.sin(effectTime/1250)*.035),sy=.5+x/75+(isMat?0:Math.cos(effectTime/1550)*.028),angle=(x-y)*2+(isMat?0:phase+hueOffset),alpha=strength*light;
  g.save();g.globalCompositeOperation='screen';
@@ -329,23 +351,19 @@ function finish(g,w,h,kind,strength,x,y,light,surface=true,hueOffset=0){if(kind=
   g.fillStyle='rgba(214,221,226,'+(.035+strength*.055)+')';
   g.fillRect(0,0,w,h);
   }
-  /* Keep the matte texture clearly visible, but static and diffusely lit. */
-  g.globalCompositeOperation='screen';
+  // Paint opposing edges of the texture to keep the relief readable across tones.
   const texture=mask(kind,w,h);
-  overlay.width=w;overlay.height=h;
-  const relief=overlay.getContext('2d');
-  relief.drawImage(texture,0,0);
-  relief.globalCompositeOperation='source-in';
-  relief.fillStyle='#24272a';
-  relief.fillRect(0,0,w,h);
-  g.globalCompositeOperation='source-over';
+  const relief=matteRelief(texture,kind,w,h);
   const frost=kind==='frost';
-  g.globalAlpha=strength*(frost?.65:.32);
-  const offset=Math.min(w,h)/600*(frost?1.7:1);
-  g.drawImage(overlay,offset,offset);
   g.globalCompositeOperation='screen';
-  g.globalAlpha=strength*(frost?.86:.43+light*.27);
+  g.globalAlpha=strength*(frost?.56:.4);
   g.drawImage(texture,0,0);
+  g.globalCompositeOperation='source-over';
+  g.globalAlpha=strength*(frost?.86:.72);
+  g.drawImage(relief.shadow,0,0);
+  g.globalCompositeOperation='screen';
+  g.globalAlpha=strength*((frost?.79:.69)+light*.15);
+  g.drawImage(relief.highlight,0,0);
   g.globalAlpha=1;
   g.globalCompositeOperation='source-over';
   if(surface){g.fillStyle='rgba(28,34,40,'+(strength*.035)+')';g.fillRect(0,0,w,h);}
