@@ -352,7 +352,7 @@ $('#compare').onclick=()=>{state.compare=!state.compare;state.dirty=true;updateB
 $('#auto').onclick=()=>{state.auto=!state.auto;state.baseX=state.x;state.baseY=state.y;state.tx=state.x;state.ty=state.y;state.hoverX=state.hoverY=0;autoStart=performance.now();updateButtons()};$('#center').onclick=()=>{setView('front')};
 $('#transition').oninput=()=>{$('#transitionValue').textContent=$('#transition').value+'%';state.dirty=true};
 $('#doubleFinish').onchange=()=>{state.doubleFinish=$('#doubleFinish').checked;state.compare=false;syncSecondFinish();updateButtons();state.dirty=true;refreshOrder()};
-$('[data-second-cat]').forEach(b=>b.onclick=()=>{state.secondCat=b.dataset.secondCat;state.compare=false;syncSecondFinish();updateButtons();state.dirty=true;refreshOrder()});
+$$('[data-second-cat]').forEach(b=>b.onclick=()=>{state.secondCat=b.dataset.secondCat;state.compare=false;syncSecondFinish();updateButtons();state.dirty=true;refreshOrder()});
 for(let k of ['both','flipHolo'])$('#'+k).onchange=()=>state.dirty=true;
 let dragging=false,lastX=0,lastY=0,anchorX=null,anchorY=null,activePointer=null,autoStart=0;
 function hover(e){let r=stage.getBoundingClientRect();if(anchorX===null){anchorX=r.left+r.width/2;anchorY=r.top+r.height/2}
